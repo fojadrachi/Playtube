@@ -4,7 +4,10 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-pub const APP_NAME: &str = "Playtube";
+/// Anzeigename (Fenster, Tray, Hinweise)
+pub const APP_NAME: &str = "Playtube Legacy";
+/// Datenordner: derselbe wie beim alten Playtube, damit Login und Einstellungen bleiben
+pub const DATA_NAME: &str = "Playtube";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -184,6 +187,8 @@ pub struct Config {
     pub home_youtube: String,
     pub home_music: String,
     pub window: WindowSize,
+    /// Hinweis „keine Updates mehr“ schon gezeigt (Playtube Legacy)
+    pub legacy_notice_shown: bool,
 }
 
 impl Default for Config {
@@ -208,6 +213,7 @@ impl Default for Config {
             home_youtube: "https://www.youtube.com/".into(),
             home_music: "https://music.youtube.com/".into(),
             window: WindowSize::default(),
+            legacy_notice_shown: false,
         }
     }
 }
@@ -215,7 +221,7 @@ impl Default for Config {
 /// Windows: %APPDATA%\Playtube; Linux: $XDG_CONFIG_HOME/Playtube (meist ~/.config/Playtube).
 /// PLAYTUBE_DATA_DIR setzt den Ordner zum Testen.
 pub fn data_dir() -> PathBuf {
-    let dir = std::env::var_os("PLAYTUBE_DATA_DIR").map(PathBuf::from).unwrap_or_else(|| default_base().join(APP_NAME));
+    let dir = std::env::var_os("PLAYTUBE_DATA_DIR").map(PathBuf::from).unwrap_or_else(|| default_base().join(DATA_NAME));
     let _ = std::fs::create_dir_all(&dir);
     dir
 }

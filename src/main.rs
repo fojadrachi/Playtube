@@ -94,12 +94,8 @@ struct App {
     lan: RefCell<Option<lan::LanServer>>,
     dispatch: Dispatch,
     audio_values: RefCell<Vec<String>>,
-    update: RefCell<Option<updater::UpdateInfo>>,
-    /// Ohne Setup eingespieltes Update (Version), aktiv ab dem nächsten Start.
-    update_staged: RefCell<Option<String>>,
     tray: RefCell<Option<(TrayIcon, Menu, TrayIds)>>,
     timers: RefCell<Vec<slint::Timer>>,
-    update_timer: slint::Timer,
     code_timer: slint::Timer,
     saved_timer: slint::Timer,
     jam: RefCell<Option<jam_ui::JamSession>>,
@@ -712,122 +708,22 @@ impl App {
         });
     }
 
-    // ------------------------------------------------------------------ Updates
+    // ------------------------------------------------------------------ Legacy
 
-    fn setup_update_timer(&self) {
-        let config = self.config.borrow();
-        self.update_timer.stop();
-        if config.updates.enabled {
-            let every = Duration::from_secs(config.updates.check_interval_hours.max(1) * 3600);
-            self.update_timer.start(slint::TimerMode::Repeated, every, || with_app(|app| app.check_updates(false)));
-        }
-    }
-
-    fn check_updates(&self, manual: bool) {
-        self.ui.set_update_busy(true);
-        self.ui.set_update_status(tr("updates.checking").into());
-        self.runtime.spawn(async move {
-            let result = updater::check().await;
-            on_ui(move |app| app.on_update_checked(result, manual));
-        });
-    }
-
-    fn on_update_checked(&self, result: anyhow::Result<updater::UpdateInfo>, manual: bool) {
-        self.ui.set_update_busy(false);
-        // Schon eingespielt, nur noch nicht neu gestartet.
-        if let (Ok(info), Some(staged)) = (&result, self.update_staged.borrow().as_ref()) {
-            if info.latest == *staged {
-                self.ui.set_update_status(trf("updates.staged", &[("version", staged)]).into());
-                return;
-            }
-        }
-        match result {
-            Ok(info) if info.available && self.config.borrow().updates.auto_install && updater::is_installed() && updater::is_minor(&info, VERSION) => {
-                self.install_in_place(info);
-            }
-            Ok(info) if info.available => {
-                let first_time = self.update.borrow().as_ref().map(|u| u.latest != info.latest).unwrap_or(true);
-                self.ui.set_update_status(trf("updates.available", &[("version", &info.latest)]).into());
-                self.ui.set_update_available(true);
-                *self.update.borrow_mut() = Some(info);
-                // Wie beim NNN Launcher: einmal pro neuer Version auf die Einstellungen hinweisen.
-                if first_time && !manual {
-                    log::line("update: neue Version gefunden");
-                }
-            }
-            Ok(_) => {
-                self.ui.set_update_available(false);
-                self.ui.set_update_status(trf("updates.up_to_date", &[("version", VERSION)]).into());
-            }
-            Err(e) => {
-                log::line(&format!("update: Prüfung fehlgeschlagen: {e:#}"));
-                self.ui.set_update_status(tr("updates.failed").into());
-            }
-        }
-    }
-
-    /// Kleines Update still laden und einspielen; Playtube läuft dabei einfach weiter.
-    fn install_in_place(&self, info: updater::UpdateInfo) {
-        log::line(&format!("update: lade {} im Hintergrund", info.latest));
-        self.runtime.spawn(async move {
-            let result = updater::install_in_place(&info).await;
-            on_ui(move |app| match result {
-                Ok(()) => {
-                    log::line(&format!("update: {} eingespielt, aktiv ab dem nächsten Start", info.latest));
-                    app.ui.set_update_available(false);
-                    app.ui.set_update_restart(true);
-                    app.ui.set_update_status(trf("updates.staged", &[("version", &info.latest)]).into());
-                    *app.update_staged.borrow_mut() = Some(info.latest.clone());
-                }
-                Err(e) => {
-                    // Rückfall: wie bisher über das Setup anbieten.
-                    log::line(&format!("update: Einspielen ohne Setup fehlgeschlagen: {e:#}"));
-                    app.ui.set_update_status(trf("updates.available", &[("version", &info.latest)]).into());
-                    app.ui.set_update_available(true);
-                    *app.update.borrow_mut() = Some(info);
-                }
-            });
-        });
-    }
-
-    fn restart_after_update(&self) {
-        match updater::relaunch() {
-            Ok(()) => self.quit(),
-            Err(e) => self.ui.set_update_status(trf("updates.install_failed", &[("error", &format!("{e:#}"))]).into()),
-        }
-    }
-
-    fn install_update(&self) {
-        let Some(info) = self.update.borrow().clone() else { return };
-        if !updater::is_installed() {
-            self.ui.set_update_status(tr("updates.portable").into());
-            let _ = open::that(updater::RELEASES_PAGE);
+    /// Einmaliger Hinweis beim ersten Öffnen: Playtube Legacy bekommt keine Updates mehr.
+    fn legacy_notice(&self) {
+        if self.config.borrow().legacy_notice_shown {
             return;
         }
-        self.ui.set_update_busy(true);
-        self.ui.set_update_progress(0.0);
-        self.ui.set_update_status(tr("updates.downloading").into());
-        self.runtime.spawn(async move {
-            let progress = |percent: i32| {
-                on_ui(move |app| app.ui.set_update_progress(percent as f32 / 100.0));
-            };
-            let result = updater::install(&info, progress).await;
-            on_ui(move |app| match result {
-                Ok(()) => {
-                    app.ui.set_update_status(trf("updates.installing", &[("app", APP_NAME)]).into());
-                    // Das Setup schließt Playtube selbst (/CLOSEAPPLICATIONS); kurz warten,
-                    // damit Discord sauber beendet wird.
-                    let timer = slint::Timer::default();
-                    timer.start(slint::TimerMode::SingleShot, Duration::from_millis(600), || with_app(|app| app.quit()));
-                    app.timers.borrow_mut().push(timer);
-                }
-                Err(e) => {
-                    app.ui.set_update_busy(false);
-                    app.ui.set_update_progress(-1.0);
-                    app.ui.set_update_status(trf("updates.install_failed", &[("error", &format!("{e:#}"))]).into());
-                }
-            });
-        });
+        self.config.borrow_mut().legacy_notice_shown = true;
+        config::save(&self.config.borrow());
+        let text = if i18n::current() == "en" {
+            "Playtube Legacy is no longer developed and will not receive any more updates. The new Playtube is available at playtube.fojadrachi.de."
+        } else {
+            "Playtube Legacy wird nicht mehr weiterentwickelt und bekommt keine Updates mehr. Das neue Playtube gibt es auf playtube.fojadrachi.de."
+        };
+        // eigener Thread, damit das Fenster dahinter weiter reagiert
+        std::thread::spawn(move || show_info(text));
     }
 
     // ------------------------------------------------------------------ Einstellungen
@@ -892,7 +788,6 @@ impl App {
         self.apply_audio();
         self.start_discord();
         self.apply_lan();
-        self.setup_update_timer();
         autostart::apply(self.config.borrow().autostart);
         // Ansicht von YouTube Music sofort übernehmen
         self.select_tab(self.current.get());
@@ -1090,6 +985,27 @@ fn show_error(message: &str) {
     }
 }
 
+#[cfg(not(windows))]
+fn show_info(message: &str) {
+    eprintln!("{APP_NAME}: {message}");
+    let shown = std::process::Command::new("zenity")
+        .args(["--info", "--title", APP_NAME, "--text", message])
+        .status()
+        .is_ok_and(|s| s.success());
+    if !shown {
+        let _ = std::process::Command::new("kdialog").args(["--title", APP_NAME, "--msgbox", message]).status();
+    }
+}
+
+#[cfg(windows)]
+fn show_info(message: &str) {
+    use windows::core::HSTRING;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND};
+    unsafe {
+        MessageBoxW(None, &HSTRING::from(message), &HSTRING::from(APP_NAME), MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+    }
+}
+
 #[cfg(windows)]
 fn show_error(message: &str) {
     use windows::core::HSTRING;
@@ -1134,11 +1050,8 @@ fn build_app(ui: &AppWindow, runtime: tokio::runtime::Runtime, config: Config) -
         lan: RefCell::new(None),
         dispatch,
         audio_values: RefCell::new(Vec::new()),
-        update: RefCell::new(None),
-        update_staged: RefCell::new(None),
         tray: RefCell::new(None),
         timers: RefCell::new(Vec::new()),
-        update_timer: slint::Timer::default(),
         code_timer: slint::Timer::default(),
         saved_timer: slint::Timer::default(),
         jam: RefCell::new(None),
@@ -1162,7 +1075,6 @@ fn build_app(ui: &AppWindow, runtime: tokio::runtime::Runtime, config: Config) -
 fn start(ui: &AppWindow, runtime: tokio::runtime::Runtime, config: Config, jam_code: Option<String>) {
     let start_tab = if config.start_tab == "music" { 1 } else { 0 };
     let remote_enabled = config.remote_control.enabled;
-    let updates_enabled = config.updates.enabled;
     let app = match build_app(ui, runtime, config) {
         Ok(app) => app,
         Err(message) => {
@@ -1181,7 +1093,7 @@ fn start(ui: &AppWindow, runtime: tokio::runtime::Runtime, config: Config, jam_c
     app.start_discord();
     app.apply_lan();
     app.build_tray();
-    app.setup_update_timer();
+    app.legacy_notice();
     app.jam_init_ui();
     app.social_init();
     // Tonausgabe "Automatisch": alle 4 s schauen, ob Discord in einem Sprachkanal ist.
@@ -1247,12 +1159,6 @@ fn start(ui: &AppWindow, runtime: tokio::runtime::Runtime, config: Config, jam_c
         })
     });
     app.timers.borrow_mut().push(diag_timer);
-
-    if updates_enabled {
-        let timer = slint::Timer::default();
-        timer.start(slint::TimerMode::SingleShot, Duration::from_secs(5), || with_app(|app| app.check_updates(false)));
-        app.timers.borrow_mut().push(timer);
-    }
 }
 
 fn main() {
@@ -1303,9 +1209,6 @@ fn main() {
     ui.on_go_home(|| with_app(|app| if app.music_active() { app.music_go(music::Target::Home) } else if let Some(t) = app.current_browser() { t.go_home() }));
     ui.on_geometry_changed(|| with_app(|app| app.layout()));
     ui.on_save_settings(|| with_app(|app| app.save_settings()));
-    ui.on_check_updates(|| with_app(|app| app.check_updates(true)));
-    ui.on_install_update(|| with_app(|app| app.install_update()));
-    ui.on_restart_update(|| with_app(|app| app.restart_after_update()));
     ui.on_pair_phone(|| with_app(|app| app.pair_phone()));
     ui.on_forget_phones(|| with_app(|app| app.pairing.forget_all()));
     ui.on_send_diagnostics(|| with_app(|app| app.send_diagnostics(true)));

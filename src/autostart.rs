@@ -8,7 +8,7 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-const VALUE: &str = "Playtube";
+const VALUE: &str = "Playtube Legacy";
 pub const ARG: &str = "--autostart";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;

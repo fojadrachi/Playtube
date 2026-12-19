@@ -1,13 +1,14 @@
-# Baut das Playtube-Setup für ein Release:
-#   dist\Playtube-Setup-<Version>.exe   (Installer, auch für große Updates aus der App)
-#   dist\Playtube-<Version>-win64.exe    (nackte Programmdatei für kleine Updates ohne Setup)
+# Baut das Setup von Playtube Legacy (letzter Build des alten Playtube, ohne Updater):
+#   dist\Playtube-Legacy-Setup-<Version>.exe
+# Verteilt wird es über playtube.fojadrachi.de, NICHT über GitHub-Releases (sonst bekämen es alte
+# Playtube-Versionen als Update statt Playtube 3.x).
 # Die Version kommt aus Cargo.toml.
 param([string]$Iscc = "")
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $version = (Select-String -Path (Join-Path $root "Cargo.toml") -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-Write-Host "Playtube $version" -ForegroundColor Yellow
+Write-Host "Playtube Legacy $version" -ForegroundColor Yellow
 
 if (-not $Iscc) {
     $Iscc = @(
@@ -31,9 +32,7 @@ $exe = Join-Path $root "target\release\playtube.exe"
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
 
-Copy-Item $exe (Join-Path $dist "Playtube-$version-win64.exe") -Force
-
-& $Iscc /Q "/DAppVersion=$version" "/DSourceExe=$exe" (Join-Path $root "installer\Playtube.iss")
+& $Iscc /Q "/DAppVersion=$version" "/DSourceExe=$exe" (Join-Path $root "installer\PlaytubeLegacy.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup fehlgeschlagen" }
 
 Get-ChildItem $dist -Filter "*$version*" | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }

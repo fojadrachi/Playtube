@@ -2,7 +2,13 @@
 
 <a id="deutsch"></a>
 
-# Playtube (Deutsch)
+# Playtube Legacy (Deutsch)
+
+> **Dieses Repo ist jetzt „Playtube Legacy“.** Das neue Playtube (3.x) kommt aus
+> [playtube-onyx](https://github.com/fojadrachi/playtube-onyx) und von https://playtube.fojadrachi.de.
+> Installierte Playtube-Versionen bekommen 3.0.0 als letztes Update über GitHub. Playtube Legacy
+> (2.19.0) ist der letzte Build dieser App: ohne Updater, mit eigenem Ordner neben Playtube 3, Download
+> auf https://playtube.fojadrachi.de. Es wird nicht mehr weiterentwickelt.
 
 Eigenständige Desktop-App für YouTube & YouTube Music unter **Windows** und – seit 2.16.0 – **Linux**.
 Seit Version 2.0.0 in **Rust** (Oberfläche mit [Slint](https://slint.dev)); die Seiten zeigt unter
@@ -23,11 +29,10 @@ YouTube Music –, unter Linux **WebKitGTK**.
 
 ## Installation
 
-`Playtube-Setup-<Version>.exe` von der [Releases-Seite](https://github.com/fojadrachi/Playtube/releases)
-laden und starten. Voraussetzung: Windows 10/11 mit WebView2-Runtime (unter Windows 11 vorhanden).
-Das Setup installiert pro Benutzer nach `%LOCALAPPDATA%\Programs\Playtube` (keine Adminrechte) und
-ersetzt jede ältere Playtube – auch die früheren Python-Versionen. Einstellungen und Login bleiben
-erhalten.
+`Playtube-Legacy-Setup-2.19.0.exe` von https://playtube.fojadrachi.de laden und starten.
+Voraussetzung: Windows 10/11 mit WebView2-Runtime (unter Windows 11 vorhanden). Das Setup installiert
+pro Benutzer nach `%LOCALAPPDATA%\Programs\Playtube Legacy` (keine Adminrechte, eigene AppId) und lässt
+Playtube 3 in Ruhe. Einstellungen und Login liegen weiter in `%APPDATA%\Playtube`.
 
 ## Linux
 
@@ -58,11 +63,8 @@ Unterschiede zu Windows:
 
 ## Updates
 
-Wie beim NNN Launcher: Playtube fragt beim Start (nach 5 s) und danach alle
-`updates.check_interval_hours` Stunden `releases/latest` von GitHub ab. Gibt es eine neuere Version,
-erscheint im Einstellungen-Tab „Update installieren“. Playtube lädt dann
-`Playtube-Setup-<Version>.exe`, prüft die SHA-256-Prüfsumme, die GitHub mitliefert, startet das
-Setup still (`/SILENT`) und beendet sich; das Setup startet Playtube danach neu.
+Playtube Legacy hat keinen Updater mehr und fragt nichts mehr bei GitHub ab. Bis 2.18.0 holte sich
+Playtube Updates über `releases/latest` von GitHub; darüber bekommen diese Versionen Playtube 3.0.0.
 
 ## Steuerung vom Handy
 
@@ -187,9 +189,9 @@ installierten App, auch eigene Pipe-Namen) – zum Testen. Diagnose-Log: `<Daten
 
 ## Eine neue Version veröffentlichen
 
-Version in `Cargo.toml` erhöhen, `release_notes.md` anpassen, committen, Tag `vX.Y.Z` pushen.
-[.github/workflows/release.yml](.github/workflows/release.yml) testet unter Windows und Linux, baut
-Setup, `win64.exe`, `.deb` und AppImage und veröffentlicht alles als Release „Playtube vX.Y.Z“.
+Keine neuen Versionen mehr. `build-release.ps1` baut `dist\Playtube-Legacy-Setup-<Version>.exe`;
+verteilt wird es nur über playtube.fojadrachi.de, nie als GitHub-Release (sonst bekämen alte Playtube-
+Versionen Legacy statt Playtube 3). Der Release-Workflow läuft nur noch von Hand.
 
 Playtube ist ein privates Projekt und steht in keiner Verbindung zu Google, YouTube oder Discord.
 
@@ -197,7 +199,13 @@ Playtube ist ein privates Projekt und steht in keiner Verbindung zu Google, YouT
 
 <a id="english"></a>
 
-# Playtube (English)
+# Playtube Legacy (English)
+
+> **This repo is now “Playtube Legacy”.** The new Playtube (3.x) comes from
+> [playtube-onyx](https://github.com/fojadrachi/playtube-onyx) and https://playtube.fojadrachi.de.
+> Installed Playtube versions get 3.0.0 as their last update via GitHub. Playtube Legacy (2.19.0) is the
+> final build of this app: no updater, its own folder next to Playtube 3, download at
+> https://playtube.fojadrachi.de. It is no longer developed.
 
 A standalone desktop app for YouTube & YouTube Music on **Windows** and – since 2.16.0 – **Linux**.
 Since version 2.0.0 written in **Rust** (UI with [Slint](https://slint.dev)); on Windows pages are
@@ -218,11 +226,10 @@ on Linux by **WebKitGTK**.
 
 ## Installation
 
-Download and run `Playtube-Setup-<version>.exe` from the
-[releases page](https://github.com/fojadrachi/Playtube/releases). Requires Windows 10/11 with the
-WebView2 runtime (included in Windows 11). It installs per user to `%LOCALAPPDATA%\Programs\Playtube`
-(no admin rights) and replaces any older Playtube, including the former Python versions. Settings and
-login are kept.
+Download and run `Playtube-Legacy-Setup-2.19.0.exe` from https://playtube.fojadrachi.de. Requires
+Windows 10/11 with the WebView2 runtime (included in Windows 11). It installs per user to
+`%LOCALAPPDATA%\Programs\Playtube Legacy` (no admin rights, its own AppId) and leaves Playtube 3 alone.
+Settings and login stay in `%APPDATA%\Playtube`.
 
 ## Linux
 
@@ -252,10 +259,8 @@ Differences to Windows:
 
 ## Updates
 
-Like the NNN Launcher: Playtube checks GitHub's `releases/latest` at startup (after 5 s) and every
-`updates.check_interval_hours` hours. When a newer version exists, the Settings tab shows “Install
-update”: Playtube downloads `Playtube-Setup-<version>.exe`, verifies the SHA-256 checksum provided by
-GitHub, runs the setup silently and quits; the setup restarts Playtube afterwards.
+Playtube Legacy has no updater and no longer contacts GitHub. Up to 2.18.0 Playtube fetched updates
+from GitHub's `releases/latest`; that is how those versions receive Playtube 3.0.0.
 
 ## Control from your phone
 
@@ -330,8 +335,8 @@ Diagnostic log: `<data folder>\logs\playtube.log`.
 
 ## Publishing a new version
 
-Bump the version in `Cargo.toml`, update `release_notes.md`, commit, push tag `vX.Y.Z`.
-[.github/workflows/release.yml](.github/workflows/release.yml) tests on Windows and Linux, builds the
-setup, `win64.exe`, `.deb` and AppImage and publishes everything as release “Playtube vX.Y.Z”.
+No new versions. `build-release.ps1` builds `dist\Playtube-Legacy-Setup-<version>.exe`; it is only
+distributed via playtube.fojadrachi.de, never as a GitHub release (old Playtube versions would otherwise
+get Legacy instead of Playtube 3). The release workflow only runs by hand.
 
 Playtube is a private project and not affiliated with Google, YouTube or Discord.
