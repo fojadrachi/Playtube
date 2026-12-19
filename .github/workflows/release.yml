@@ -9,10 +9,9 @@ name: Release
 # Linux (x86_64): "playtube_<Version>_amd64.deb" und "Playtube-<Version>-x86_64.AppImage"
 # (build-linux.sh); das AppImage aktualisiert sich darüber selbst.
 
+# Seit Playtube 3.0.0 (aus playtube-onyx) nur noch von Hand: Ein Tag "v*" darf hier keinen Build
+# mehr auslösen, sonst würde das alte Playtube als Update an alle verteilt.
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch: {}
 
 permissions:
